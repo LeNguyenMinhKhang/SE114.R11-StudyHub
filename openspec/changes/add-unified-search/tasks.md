@@ -183,3 +183,4 @@
 - **6.2:** Đã kiểm thử giao diện và luồng điều hướng trên thiết bị/emulator. Tìm kiếm không dấu / có dấu / gõ sai nhẹ trên 4 tab (Bài viết, Người dùng, Tài liệu, Môn học). Mở kết quả rồi nhấn Back giữ nguyên state.
 - **6.3:** Deploy lên Supabase Hosted bằng cách copy chạy trực tiếp SQL file `supabase/migrations/20261106_unified_search.sql` trong SQL Editor trên Dashboard (chạy riêng file và tự ghi record version `20261106_unified_search` vào `supabase_migrations.schema_migrations`, không dùng `db push`).
 - **6.4:** Đã review diff không chứa secret, không đổi hành vi bảng tin. Đã kiểm tra `openspec validate add-unified-search --strict --no-interactive`.
+
