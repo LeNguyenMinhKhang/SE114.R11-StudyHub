@@ -497,6 +497,11 @@ class PostAdapter(
                 }
             }
 
+            // Share
+            binding.btnPostShare.setOnClickListener {
+                fragment.sharePost(item, authorName, currentUserId)
+            }
+
             itemView.setOnClickListener {
                 onPostClick(item)
             }
