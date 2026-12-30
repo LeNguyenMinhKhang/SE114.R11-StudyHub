@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -15,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.doan.studyhub.admin.databinding.FragmentAdminPostsBinding
 import com.doan.studyhub.core.data.model.AdminPost
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -204,8 +204,7 @@ class PostsFragment : Fragment() {
             }
     }
 
-    // Hiển thị chi tiết bài viết
-    // Hiển thị chi tiết bài viết (lấy dữ liệu đầy đủ từ RPC)
+    // Hiển thị chi tiết bài viết trong bottom sheet
     private fun showPostDetail(post: AdminPost) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -222,91 +221,7 @@ class PostsFragment : Fragment() {
                     return@launch
                 }
 
-                val postData = detail["post"]?.let {
-                    it as? kotlinx.serialization.json.JsonObject
-                }
-
-                val author = detail["author"] as? kotlinx.serialization.json.JsonObject
-                val subject = detail["subject"] as? kotlinx.serialization.json.JsonObject
-                val files = detail["files"] as? kotlinx.serialization.json.JsonArray
-                val comments = detail["comments"] as? kotlinx.serialization.json.JsonArray
-
-                fun value(obj: kotlinx.serialization.json.JsonObject?, key: String): String {
-                    return obj?.get(key)
-                        ?.let { element ->
-                            if (element is kotlinx.serialization.json.JsonNull) null
-                            else element.toString().trim('"')
-                        } ?: "Không có"
-                }
-
-                val authorName = author?.let {
-                    value(it, "display_name").takeIf { name -> name != "Không có" }
-                        ?: value(it, "username")
-                } ?: (post.authorDisplayName ?: post.authorUsername ?: "Không rõ")
-
-                val message = buildString {
-                    appendLine("THÔNG TIN BÀI VIẾT")
-                    appendLine("━━━━━━━━━━━━━━━━━━━━")
-                    appendLine("Tác giả: $authorName")
-                    appendLine("Username: ${value(author, "username")}")
-                    appendLine("Email: ${value(author, "email")}")
-                    appendLine("Môn học: ${value(subject, "name").takeIf { it != "Không có" } ?: (post.subjectName ?: "Không phân loại")}")
-                    appendLine("Loại bài: ${value(postData, "type")}")
-                    appendLine("Ngày đăng: ${value(postData, "created_at").takeIf { it != "Không có" } ?: post.createdAt}")
-                    appendLine()
-                    appendLine("TIÊU ĐỀ")
-                    appendLine(post.title)
-                    appendLine()
-                    appendLine("NỘI DUNG")
-                    appendLine(post.content ?: "Không có nội dung")
-                    appendLine()
-                    appendLine("THỐNG KÊ")
-                    appendLine("• Lượt thích: ${detail["like_count"] ?: post.likeCount}")
-                    appendLine("• Bình luận: ${detail["comment_count"] ?: post.commentCount}")
-                    appendLine("• Tệp đính kèm: ${files?.size ?: post.fileCount}")
-                    appendLine()
-
-                    appendLine("TỆP ĐÍNH KÈM (${files?.size ?: 0})")
-                    appendLine("━━━━━━━━━━━━━━━━━━━━")
-
-                    if (files.isNullOrEmpty()) {
-                        appendLine("Không có tệp đính kèm")
-                    } else {
-                        files.forEachIndexed { index, file ->
-                            val fileObj = file as? kotlinx.serialization.json.JsonObject
-                            appendLine("${index + 1}. ${value(fileObj, "file_name")}")
-                            appendLine("   Loại: ${value(fileObj, "file_type")}")
-                            appendLine("   URL: ${value(fileObj, "file_url")}")
-                            appendLine()
-                        }
-                    }
-
-                    appendLine("BÌNH LUẬN (${comments?.size ?: 0})")
-                    appendLine("━━━━━━━━━━━━━━━━━━━━")
-
-                    if (comments.isNullOrEmpty()) {
-                        appendLine("Chưa có bình luận")
-                    } else {
-                        comments.take(30).forEachIndexed { index, comment ->
-                            val commentObj = comment as? kotlinx.serialization.json.JsonObject
-                            appendLine("${index + 1}. ${value(commentObj, "author_display_name").takeIf { it != "Không có" } ?: value(commentObj, "author_username")}")
-                            appendLine("   ${value(commentObj, "content")}")
-                            appendLine("   Reaction: ${value(commentObj, "reaction_count")}")
-                            appendLine("   Ngày: ${value(commentObj, "created_at")}")
-                            appendLine()
-                        }
-
-                        if (comments.size > 30) {
-                            appendLine("... và ${comments.size - 30} bình luận khác")
-                        }
-                    }
-                }
-
-                AlertDialog.Builder(requireContext())
-                    .setTitle("Chi tiết bài viết")
-                    .setMessage(message)
-                    .setPositiveButton("Đóng", null)
-                    .show()
+                PostDetailSheet(requireContext(), post, detail).show()
 
             } catch (e: Exception) {
                 Toast.makeText(
@@ -324,7 +239,7 @@ class PostsFragment : Fragment() {
 
     // Xác nhận trước khi xóa
     private fun confirmDeletePost(post: AdminPost) {
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("Xóa bài viết")
             .setMessage(
                 "Bạn có chắc chắn muốn xóa bài viết \"${post.title}\" không?\n\n" +
